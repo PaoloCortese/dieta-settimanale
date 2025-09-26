@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dieta Giornaliera</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --card: #ffffff;
+      --txt: #0f172a;
+      --muted: #475569;
+      --accent: #10b981;
+      --border: #e5e7eb;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--txt); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: env(safe-area-inset-top) 16px calc(16px + env(safe-area-inset-bottom)); }
+    h1 { font-size: 22px; margin: 20px 0 8px; letter-spacing: -0.01em; }
+    p.lead { color: var(--muted); margin: 0 0 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    select { width: 100%; font-size: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--txt); -webkit-appearance: none; appearance: none; }
+    .output { margin-top: 16px; }
+    .meal { background: #fff; border: 1px dashed var(--border); border-radius: 12px; padding: 14px; }
+    .meal h2 { margin: 0 0 6px; font-size: 18px; }
+    .meal p { margin: 4px 0; line-height: 1.4; }
+    .note { margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .footer { margin-top: 18px; font-size: 12px; color: var(--muted); text-align: center; }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #ecfdf5; color: #065f46; font-size: 12px; border: 1px solid #d1fae5; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 480px) { .grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>📅 Dieta Giornaliera</h1>
+    <p class="lead">Seleziona <strong>giorno</strong> e <strong>pasto</strong> per vedere cosa mangiare.</p>
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="day">Giorno</label>
+          <select id="day" aria-label="Giorno">
+            <option value="lunedi">Lunedì</option>
+            <option value="martedi">Martedì</option>
+            <option value="mercoledi">Mercoledì</option>
+            <option value="giovedi">Giovedì</option>
+            <option value="venerdi">Venerdì</option>
+            <option value="sabato">Sabato</option>
+            <option value="domenica">Domenica</option>
+          </select>
+        </div>
+        <div>
+          <label for="meal">Pasto</label>
+          <select id="meal" aria-label="Pasto">
+            <option value="colazione">Colazione</option>
+            <option value="spuntino">Spuntino</option>
+            <option value="pranzo">Pranzo</option>
+            <option value="merenda">Merenda</option>
+            <option value="cena">Cena</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="output">
+        <div class="meal">
+          <h2 id="title">Colazione — Lunedì</h2>
+          <div id="content" class="grid"></div>
+          <div id="note" class="note"></div>
+        </div>
+      </div>
+      <div class="footer">Schema ispirato al piano “Settembre”.</div>
+    </div>
+  </div>
+
+  <script>
+    // Dati piano settimanale (derivato dall'immagine)
+    const data = {
+      // Colazione: assumiamo base costante come da schema (Tè verde + 6 Fibroki / caffè amaro)
+      colazione: {
+        lunedi:   ["Tè verde instant NaturHouse", "6 biscotti Fibroki (oppure caffè amaro)"],
+        martedi:  ["Tè verde instant NaturHouse", "6 biscotti Fibroki (oppure caffè amaro)"],
+        mercoledi:["Tè verde instant NaturHouse", "6 biscotti Fibroki (oppure caffè amaro)"],
+        giovedi:  ["Tè verde instant NaturHouse", "6 biscotti Fibroki (oppure caffè amaro)"],
+        venerdi:  ["Tè verde instant NaturHouse", "6 biscotti Fibroki (oppure caffè amaro)"],
+        sabato:   ["6 biscotti Fibroki", "Tè/caffè a piacere, senza zucchero"],
+        domenica: ["6 biscotti Fibroki", "Tè/caffè a piacere, senza zucchero"]
+      },
+      // Spuntino: uguale tutti i giorni come da schema
+      spuntino: {
+        _note: "Frutta secca (scegli 1 porzione): 4 noci • 5 mandorle • 6 nocciole.",
+        lunedi:   ["Frutta secca (1 porzione)"],
+        martedi:  ["Frutta secca (1 porzione)"],
+        mercoledi:["Frutta secca (1 porzione)"],
+        giovedi:  ["Frutta secca (1 porzione)"],
+        venerdi:  ["Frutta secca (1 porzione)"],
+        sabato:   ["Frutta secca (1 porzione)"],
+        domenica: ["Frutta secca (1 porzione)"]
+      },
+      pranzo: {
+        lunedi:   ["Bresaola al limone", "Julienne di zucchine"],
+        martedi:  ["Insalata di mare", "Verdure"],
+        mercoledi:["Mix di cereali", "Dadolata di verdure crude"],
+        giovedi:  ["Salmone alla piastra", "Peperoni grigliati"],
+        venerdi:  ["Insalatona di verdure miste", "Tonno"],
+        sabato:   ["Fiocchi di latte", "Zucchine grigliate"],
+        domenica: ["Pasta al pomodoro"]
+      },
+      // Merenda: uguale tutti i giorni
+      merenda: {
+        _note: "Frutta di stagione (1–2 pezzi). Opzioni: ananas, mela, pera.",
+        lunedi:   ["Frutta di stagione (1–2 pezzi)"],
+        martedi:  ["Frutta di stagione (1–2 pezzi)"],
+        mercoledi:["Frutta di stagione (1–2 pezzi)"],
+        giovedi:  ["Frutta di stagione (1–2 pezzi)"],
+        venerdi:  ["Frutta di stagione (1–2 pezzi)"],
+        sabato:   ["Frutta di stagione (1–2 pezzi)"],
+        domenica: ["Frutta di stagione (1–2 pezzi)"]
+      },
+      cena: {
+        lunedi:   ["Fettine di pollo alla griglia", "Broccoli"],
+        martedi:  ["Frittata di funghi", "Insalata verde"],
+        mercoledi:["Roast beef", "Rucola e carote lessate"],
+        giovedi:  ["Mix di verdure al forno", "Poco sale"],
+        venerdi:  ["Pesce spada ai ferri", "Pomodorini"],
+        sabato:   ["Hamburger di vitello", "Melanzane"],
+        domenica: ["Spiedini di pesce", "Insalata verde"]
+      }
+    };
+
+    // Aggiunta opzionale (dall'immagine compaiono note su Redunat + yogurt)
+    const extra = {
+      note: "In alcuni giorni lo schema riporta: 2 cucchiai di Redunat Fibra + 1 yogurt scremato (assumi preferibilmente la sera)."
+    };
+
+    const daySel = document.getElementById('day');
+    const mealSel = document.getElementById('meal');
+    const titleEl = document.getElementById('title');
+    const contentEl = document.getElementById('content');
+    const noteEl = document.getElementById('note');
+
+    function render() {
+      const d = daySel.value;
+      const m = mealSel.value;
+      titleEl.textContent = capitalize(m) + " — " + capitalize(d);
+
+      const items = data[m][d] || ["—"];
+      contentEl.innerHTML = "";
+      items.forEach(t => {
+        const p = document.createElement('p');
+        p.textContent = "• " + t;
+        contentEl.appendChild(p);
+      });
+
+      // Gestione note
+      let notes = [];
+      if (data[m]._note) notes.push(data[m]._note);
+      if (m === 'cena' || m === 'pranzo') notes.push(extra.note);
+      noteEl.textContent = notes.join(" ");
+    }
+
+    function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+    daySel.addEventListener('change', render);
+    mealSel.addEventListener('change', render);
+    render();
+  </script>
+</body>
+</html>
